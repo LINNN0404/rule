@@ -1,0 +1,965 @@
+# ========== 机场订阅（proxy-providers） ==========
+proxy-providers:
+  SUB:
+    url: "http://47.111.84.48:3001/2c5aTxRGfdXmGz2yx1wA/download/collection/%E7%BB%84%E5%90%88%E8%AE%A2%E9%98%85?target=ClashMeta"                      
+    type: http
+    interval: 8640
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+    proxy: 直连
+
+# ========== 静态自定义节点（proxies） ==========
+proxies:
+  - {name: 直连, type: direct}
+
+# ========== 全局配置 ==========
+# 端口、日志、网络等基础设置
+port: 7890
+socks-port: 7891
+redir-port: 7892
+mixed-port: 7893
+tproxy-port: 7894
+allow-lan: true
+bind-address: "*"
+ipv6: true
+unified-delay: true
+tcp-concurrent: true
+log-level: warning
+find-process-mode: 'off'
+# interface-name: en0
+keep-alive-idle: 600
+keep-alive-interval: 15
+disable-keep-alive: false
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+# ========== 控制面板（external-ui） ==========
+# 控制面板相关配置
+#external-controller: 0.0.0.0:9090
+#secret: ""
+#external-ui: "/etc/nikki/run"
+#external-ui-name: zashboard
+#external-ui-url: "https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip"
+
+# ========== 嗅探（sniffer） ==========
+sniffer:
+  enable: true
+  force-dns-mapping: true # 强制使用内核的 DNS 映射还原域名
+  parse-pure-ip: true     # 强行解析并嗅探纯 IP 连接
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  force-domain:
+    - "*.v2ex.com"
+  skip-domain:
+    - "+.baidu.com"
+
+# ========== 入站设置（tun） ==========
+# TUN 模式相关配置，支持系统全局代理
+tun:
+  enable: true
+  # system/gvisor/mixed
+  stack: mixed
+  mtu: 1492
+  dns-hijack: ["any:53", "tcp://any:53"]
+  auto-route: true
+  auto-redirect: true
+  auto-detect-interface: true
+
+# ========== DNS 设置 ==========
+# Clash.meta 专属。DNS 相关配置
+dns                               :
+  enable                          : true                                                                 # 如果配置为关闭，则将仅仅使用系统 DNS
+  prefer-h3                       : false                                                              # 需要节点协议支持。 设置：是否开启 DOH 的 http/3（加密DNS请求）
+  ipv6                            : true                                                                  # 设置：是否启动 基于IPV6的DNS查询
+  listen                          : '0.0.0.0:1053'                                                    # 设置，如何拦截本地所有DNS请求 ： 方法 ，监听本地的53端口 ，如果此选项配置错误，则Clash 的DNS代理分流逻辑将不生效
+  use-hosts                       : true                                                              # 使用hosts # lookup hosts and return IP record
+  use-system-hosts                : true                                                        # 使用系统hosts # lookup system hosts and return IP record
+  skip-cert-verify                : false                                                           # TLS 握手时是否忽略证书验证    （ 如果设置为 true ，即，跳过证书验证，用来解决部分兼容性问题 ）
+ 
+  proxy-server-nameserver         : [ system ]                                          # 仅用于，代理节点  的 域名解析 
+  default-nameserver              : [ system ]                                              # 仅用于，DNS服务器 的 域名解析
+  direct-nameserver               :                                                               # 仅用于，直连请求  的 域名解析 (同时请求境内外，通过respect-rules进行分流，以便于同时适配于，肉身出国、肉身回国)
+                                    - 'https://dns.google/dns-query'  
+                                    - 'https://dns.alidns.com/dns-query'  
+  nameserver                      :                                                                   # 注意：⚠️ iOS（Stash） 对 DNS 数量非常敏感，不建议超过2个（否则会导致：网络内存占用上升超过50MB限制、iOS网络模块频繁崩溃）  ⚠️⚠️⚠️ 注意：follow-rule开启后，域名链接的DNS、DOH ，必须配合GlobalDNS分流策略  ⚠️⚠️⚠️
+                                    - 'https://cloudflare-dns.com/dns-query'         # Cloudflare DNS   # 1.1.1.1             1.0.0.1
+                                    - 'https://dns.google/dns-query'                      # Google DNS       # 8.8.8.8             8.8.4.4
+                                  # - 'https://dns.quad9.net/dns-query'                # IBM Quad9        # 9.9.9.11            149.112.112.11     
+                                  # - 'https://doh.opendns.com/dns-query'          # OpenDNS          # 208.67.220.220      208.67.222.222
+                                  # - 'https://doh.dns.sb/dns-query'                     # DNS.SB           # 185.222.222.222     45.11.45.11
+                                  # - 'https://dns.adguard-dns.com/dns-query'   # AdGuard          # 94.140.14.14        94.140.15.15
+  respect-rules                   : true                                                           # Clash.meta 专属。默认为false ： DNS 查询请求，直接出站。true ：DNS查询请求，经rule代理规则转发。 ⚠️⚠️⚠️  建议：使用IP配置节点的Server字段，而非域名，否则应配置 proxy-server-nameserver。详情请看：https://wiki.metacubex.one/config/dns/#_1 
+  follow-rule                     : false                                                           # Stash      专属。默认为false ： DNS 查询请求，直接出站，true ：DNS查询请求，经rule代理规则转发。 ⚠️⚠️⚠️  建议：使用IP配置节点的Server字段，而非域名，详情请看：https://stash.wiki/features/dns-server
+                                                                                                            # 请注意：由于 Stash 没有 proxy-server-nameserver字段，所以，开启follow-rule 后，请保证如下规则： 转发 DNS 请求的代理地址为 IP 地址，而不是域名，或 DNS 服务器地址为 IP 地址，而不是域名
+  
+  enhanced-mode                   : fake-ip                                               # 可选值 fake-ip / redir-host ，默认 redir-host   （ ⚠️⚠️⚠️ 注意 ：Stash 3.0 不支持 redir-host ）
+  fake-ip-range                   : '198.18.0.1/16'                                        # 设置：Fake IP 的范围，默认
+  fake-ip-filter-mode             : blacklist                                               # 默认 blacklist ：匹配命中的，立刻返回真实IP（不使用Fake IP）。 whitelist ：未匹配命中的默认直接返回真实IP（不使用Fake IP），匹配命中的才使用Fake IP。
+  fake-ip-filter:
+  # --- 局域网与本地路由 ---
+  - '+.lan'
+  - '+.local'
+  - '*.localdomain'
+  - '*.example'
+  - '*.invalid'
+  - '*.localhost'
+  - '*.test'
+  - '*.home.arpa'
+  - "*.time.com"
+  - 'ntp.*'   
+  # --- 微软与 Windows 核心服务 ---
+  - '*.msftconnecttest.com'   # Windows 联网状态探测
+  - '*.msftncsi.com'
+  - 'localhost.*'
+  # --- 苹果服务（解决人机验证及部分同步问题） ---
+  - 'mask.icloud.com'
+  - 'mask-h2.icloud.com'
+  - 'mask.apple-dns.net'
+  # --- 游戏与穿透（解决联机失败） ---
+  - '*.stun.services.mozilla.com' # STUN 穿透服务
+  - '+.stun.*.*'
+  - '+.stun.*.*.*'
+  - '+.turn.*.*'
+  - '+.turn.*.*.*'
+  - '+.gvt1.com'                  # 谷歌部分组件下载
+  #OpenAI
+  - "*.oaistatic.com"
+  - "*.oaiusercontent.com"
+  - "*.openai.com"
+  - "*.chatgpt.com"
+  - "*.files.oaiusercontent.com"      # ChatGPT 图片上传常用
+  # --- 其他常用服务（解决部分网站访问问题） ---
+  - "*.msftconnecttest.com"
+  - "*.msftncsi.com"
+  - "*.market.xiaomi.com"
+  - "*.google.com"
+  - "*.googleapis.com"
+  - "*.gvt1.com"
+  - "*.gvt2.com"
+  - "*.gstatic.com"
+  - "*.mtalk.google.com"
+  - "*.android.clients.google.com"
+  - "*.play.googleapis.com"
+  - "*.clients.google.com"
+  - "*.ggpht.com"
+  - "*.firebaseio.com"
+  - "*.googleusercontent.com"
+  - '*.ptlogin2.qq.com'           # QQ 快捷登录兼容
+  - "*.qq.com"
+  - "*.tim.qq.com"
+  - "*.office.qq.com"
+  - "*.agora.io"
+  - "*.talkie-ai.com"
+  #规则
+  - "rule-set:private_domain,cn_domain"  
+
+ #fallback-filter                 :                                                     # 设置：哪些IP段 ，强制使用 fallback DNS 进行二次解析，
+  nameserver-policy:
+    # 所有的中国域名，不要去问 Google/Cloudflare，直接问阿里，速度最快且精准
+    "geosite:cn": [https://dns.alidns.com/dns-query, https://doh.pub/dns-query]
+    # 所有的代理服务器域名（防止死循环）
+    "geosite:category-ads-all": "rcode://name_error" # 顺便把广告域名直接拦截在 DNS 阶段
+    "+.lan": "172.2.22.1:53"
+    "+.local": "172.2.22.1:53"
+    "immortalwrt.lan": "172.2.22.1:53"
+
+# ========== 出站策略分组（proxy-groups） ==========
+x-common-proxies: &common-proxies
+  - 🚀 默认代理
+  - 直连
+  - 🌐 全部节点
+  - 🔯 全球故转
+  - 🔯 香港故转
+  - 🔯 台湾故转
+  - 🔯 日本故转
+  - 🔯 韩国故转
+  - 🔯 泰国故转
+  - 🔯 越南故转
+  - 🔯 马来故转
+  - 🔯 狮城故转
+  - 🔯 美国故转
+  - 🔯 英国故转
+  - 🔯 法国故转
+  - 🔯 德国故转
+  - 🔯 西班牙故转
+  - ♻️ 自动选择
+  - ♻️ 香港自动
+  - ♻️ 台湾自动
+  - ♻️ 日本自动
+  - ♻️ 韩国自动
+  - ♻️ 泰国自动
+  - ♻️ 越南自动
+  - ♻️ 马来自动
+  - ♻️ 狮城自动
+  - ♻️ 美国自动
+  - ♻️ 英国自动
+  - ♻️ 法国自动
+  - ♻️ 德国自动
+  - ♻️ 西班牙自动
+  - 🇨🇳 中国节点01
+  - 🇨🇳 中国节点02
+  - 🇭🇰 香港节点
+  - 🇹🇼 台湾节点
+  - 🇯🇵 日本节点
+  - 🇰🇷 韩国节点
+  - 🇹🇭 泰国节点
+  - 🇻🇳 越南节点
+  - 🇲🇾 马来节点
+  - 🇸🇬 狮城节点
+  - 🇺🇲 美国节点
+  - 🇬🇧 英国节点
+  - 🇫🇷 法国节点
+  - 🇩🇪 德国节点
+  - 🇪🇸 西班牙节点
+  - ✨ x0.1节点
+  - ♻️ x0.1自动
+  - 🔯 x0.1故转
+  - ♻️ x0.1负载均衡
+  - REJECT
+
+x-common-proxiess: &common-proxiess
+  - 直连
+  - 🌐 全部节点
+  - 🔯 全球故转
+  - 🔯 香港故转
+  - 🔯 台湾故转
+  - 🔯 日本故转
+  - 🔯 韩国故转
+  - 🔯 泰国故转
+  - 🔯 越南故转
+  - 🔯 马来故转
+  - 🔯 狮城故转
+  - 🔯 美国故转
+  - 🔯 英国故转
+  - 🔯 法国故转
+  - 🔯 德国故转
+  - 🔯 西班牙故转
+  - ♻️ 自动选择
+  - ♻️ 香港自动
+  - ♻️ 台湾自动
+  - ♻️ 日本自动
+  - ♻️ 韩国自动
+  - ♻️ 泰国自动
+  - ♻️ 越南自动
+  - ♻️ 马来自动
+  - ♻️ 狮城自动
+  - ♻️ 美国自动
+  - ♻️ 英国自动
+  - ♻️ 法国自动
+  - ♻️ 德国自动
+  - ♻️ 西班牙自动
+  - 🇨🇳 中国节点01
+  - 🇨🇳 中国节点02
+  - 🇭🇰 香港节点
+  - 🇹🇼 台湾节点
+  - 🇯🇵 日本节点
+  - 🇰🇷 韩国节点
+  - 🇹🇭 泰国节点
+  - 🇻🇳 越南节点
+  - 🇲🇾 马来节点
+  - 🇸🇬 狮城节点
+  - 🇺🇲 美国节点
+  - 🇬🇧 英国节点
+  - 🇫🇷 法国节点
+  - 🇩🇪 德国节点
+  - 🇪🇸 西班牙节点
+  - ✨ x0.1节点
+  - ♻️ x0.1自动
+  - 🔯 x0.1故转
+  - ♻️ x0.1负载均衡
+  - REJECT
+
+x-region-select: &region-select
+  type: select
+  include-all: true
+
+x-region-url-test: &region-url-test
+  type: url-test
+  include-all: true
+  tolerance: 20
+  interval: 300
+
+x-region-fallback: &region-fallback
+  type: fallback
+  include-all: true
+  tolerance: 20
+  interval: 300
+
+proxy-groups:
+  - name: 🚀 默认代理
+    type: select
+    proxies: *common-proxiess
+
+  - name: ♻️ 自动选择
+    <<: *region-url-test
+    filter: "^((?!(直连|cn|中国|徐州|China|徐州|北京|上海|广州|深圳|杭州|南京|成都|重庆|武汉|西安|长沙|苏州|无锡|沈阳|郑州|济南|青岛|合肥|福州|厦门|宁波|大连|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|宁夏|新疆|西藏|x5.)).)*$"
+
+  - name: 🌐 全部节点
+    type: select
+    include-all: true
+    filter: "^((?!(直连|cn|中国|徐州|China|徐州|北京|上海|广州|深圳|杭州|南京|成都|重庆|武汉|西安|长沙|苏州|无锡|沈阳|郑州|济南|青岛|合肥|福州|厦门|宁波|大连|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|宁夏|新疆|西藏|x5.)).)*$"
+
+  - name: 🐟 漏网之鱼
+    type: select
+    proxies: *common-proxies
+
+  - name: 🧹 去广告
+    type: select
+    proxies: [REJECT, 直连]
+
+  - name: 🎯 直连
+    type: select
+    proxies: *common-proxies
+
+  - name: 🍚 米米IP
+    type: select
+    proxies: *common-proxies
+
+  - name: 🌟 超自然
+    type: select
+    proxies: *common-proxies
+
+  - name: 🍀 Google
+    type: select
+    proxies: *common-proxies
+
+  - name: 🌐 GitHub
+    type: select
+    proxies: *common-proxies
+
+  - name: 🤖 AI
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎮 游戏平台
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎮 游戏下载
+    type: select
+    proxies: *common-proxies
+
+  - name: 📹 YouTube
+    type: select
+    proxies: *common-proxies
+
+  - name: 🌁 Meta
+    type: select
+    proxies: *common-proxies
+
+  - name: 🐦 X
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎵 Spotify
+    type: select
+    proxies: *common-proxies
+
+  - name: 📕 小红书
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎬 哔哩哔哩
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎬 哔哩哔哩东南亚
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎶 抖音
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎵 TikTok
+    type: select
+    proxies: *common-proxies
+
+  - name: 📸 快手
+    type: select
+    proxies: *common-proxies
+
+  - name: 🇨 贴吧知乎
+    type: select
+    proxies: *common-proxies
+
+  - name: 🎥 NETFLIX
+    type: select
+    proxies: *common-proxies
+
+  - name: 📲 Telegram
+    type: select
+    proxies: *common-proxies
+
+  - name: 🧲 BT/PT下载
+    type: select
+    proxies: *common-proxies
+
+  - name: ✈️ Speedtest
+    type: select
+    proxies: *common-proxies
+
+  - name: 💶 PayPal
+    type: select
+    proxies: *common-proxies
+
+  - name: ☁️ iCloud
+    type: select
+    proxies: *common-proxies
+
+  - name: 🐬 OneDrive
+    type: select
+    proxies: *common-proxies
+
+  - name: 🍎 Apple Push
+    type: select
+    proxies: *common-proxies
+
+  - name: 🍎 Apple
+    type: select
+    proxies: *common-proxies
+
+  - name: 🪟 Microsoft
+    type: select
+    proxies: *common-proxies
+
+  - name: 🇨🇳 中国节点01
+    <<: *region-select
+    filter: "(?i)中国|China|cn|徐州|北京|上海|广州|深圳|杭州|南京|成都|重庆|武汉|西安|长沙|苏州|无锡|沈阳|郑州|济南|青岛|合肥|福州|厦门|宁波|大连|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|宁夏|新疆|西藏"
+
+  - name: 🇨🇳 中国节点02
+    <<: *region-select
+    filter: "(?i)中国|China|cn|徐州|北京|上海|广州|深圳|杭州|南京|成都|重庆|武汉|西安|长沙|苏州|无锡|沈阳|郑州|济南|青岛|合肥|福州|厦门|宁波|大连|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|宁夏|新疆|西藏"
+
+  - name: 🇭🇰 香港节点
+    <<: *region-select
+    filter: "(?=.*(香港|香港特别行政区|HKG|HK|(?i)Hong Kong|(?i)Hong))^((?!(澳|台|日|韩|新|深|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 香港自动
+    <<: *region-url-test
+    filter: "(?=.*(香港|香港特别行政区|HKG|HK|(?i)Hong Kong|(?i)Hong))^((?!(澳|台|日|韩|新|深|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 香港故转
+    <<: *region-fallback
+    filter: "(?=.*(香港|香港特别行政区|HKG|HK|(?i)Hong Kong|(?i)Hong))^((?!(澳|台|日|韩|新|深|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇹🇼 台湾节点
+    <<: *region-select
+    filter: "(?=.*(台湾|台灣|台|TW|TPE|tw|(?i)Taiwan))^((?!(港|澳|日|韩|新|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 台湾自动
+    <<: *region-url-test
+    filter: "(?=.*(台湾|台灣|台|TW|TPE|tw|(?i)Taiwan))^((?!(港|澳|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 台湾故转
+    <<: *region-fallback
+    filter: "(?=.*(台湾|台灣|台|TW|TPE|tw|(?i)Taiwan))^((?!(港|澳|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇰🇷 韩国节点
+    <<: *region-select
+    filter: "(?=.*((?i)korea|kr|sk|seoul|首尔|韩国|韩|仁川|釜山|busan|korean))^((?!(港|澳|台|日|新|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 韩国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)korea|kr|sk|seoul|首尔|韩国|韩|仁川|釜山|busan|korean))^((?!(港|澳|台|日|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 韩国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)korea|kr|sk|seoul|首尔|韩国|韩|仁川|釜山|busan|korean))^((?!(港|澳|台|日|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇯🇵 日本节点
+    <<: *region-select
+    filter: "(?=.*((?i)japan|jp|jpn|tokyo|大阪|东京|日本))^((?!(港|澳|台|韩|新|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 日本自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)japan|jp|jpn|tokyo|大阪|东京|日本))^((?!(港|澳|台|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 日本故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)japan|jp|jpn|tokyo|大阪|东京|日本))^((?!(港|澳|台|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇸🇬 狮城节点
+    <<: *region-select
+    filter: "(?=.*(新加坡|SG|SGP|坡|狮城|Singapore|Singapura))^((?!(港|澳|台|日|韩|美|英|法|德|西班牙|泰|越|马|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 狮城自动
+    <<: *region-url-test
+    filter: "(?=.*(新加坡|SG|SGP|坡|狮城|Singapore|Singapura))^((?!(港|澳|台|日|韩|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🔯 狮城故转
+    <<: *region-fallback
+    filter: "(?=.*(新加坡|SG|SGP|坡|狮城|Singapore|Singapura))^((?!(港|澳|台|日|韩|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|马|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🇹🇭 泰国节点
+    <<: *region-select
+    filter: "(?=.*((?i)thailand|th|tha|thai|曼谷|泰国))^((?!(港|澳|台|日|韩|新|越|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 泰国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)thailand|th|tha|thai|曼谷|泰国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|越|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🔯 泰国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)thailand|th|tha|thai|曼谷|泰国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|越|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🇲🇾 马来节点
+    <<: *region-select
+    filter: "(?=.*(马来西亚|马来|malaysia|MYS|my|MY|kl|KUL|kuala lumpur|吉隆坡))^((?!(港|澳|台|日|韩|新|美|英|法|德|西班牙|泰|越|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 马来自动
+    <<: *region-url-test
+    filter: "(?=.*(马来西亚|马来|malaysia|MYS|my|MY|kl|KUL|kuala lumpur|吉隆坡))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🔯 马来故转
+    <<: *region-fallback
+    filter: "(?=.*(马来西亚|马来|malaysia|MYS|my|MY|kl|KUL|kuala lumpur|吉隆坡))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|西班牙|泰|越|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: 🇻🇳 越南节点
+    <<: *region-select
+    filter: "(?=.*((?i)vietnam|vn|vnm|河内|胡志明|西贡|越南))^((?!(港|澳|台|日|韩|新|泰|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: ♻️ 越南自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)vietnam|vn|vnm|河内|胡志明|西贡|越南))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|泰|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 越南故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)vietnam|vn|vnm|河内|胡志明|西贡|越南))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|泰|马|美|英|法|德|西班牙|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇺🇲 美国节点
+    <<: *region-select
+    filter: "(?=.*((?i)United States|United States of America|USA|US|America|States|美|美国))^((?!(港|澳|台|日|韩|新|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 美国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)United States|United States of America|USA|US|America|States|美|美国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 美国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)United States|United States of America|USA|US|America|States|美|美国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|英|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇬🇧 英国节点
+    <<: *region-select
+    filter: "(?=.*((?i)uk|gb|gbr|england|london|britain|british|united kingdom|英国))^((?!(港|澳|台|日|韩|新|美|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 英国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)uk|gb|gbr|england|london|britain|british|united kingdom|英国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 英国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)uk|gb|gbr|england|london|britain|british|united kingdom|英国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|法|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇫🇷 法国节点
+    <<: *region-select
+    filter: "(?=.*((?i)france|fr|fra|paris|巴黎|法国))^((?!(港|澳|台|日|韩|新|美|英|德|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 法国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)france|fr|fra|paris|巴黎|法国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 法国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)france|fr|fra|paris|巴黎|法国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|德|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇩🇪 德国节点
+    <<: *region-select
+    filter: "(?=.*((?i)germany|de|deu|berlin|柏林|德国))^((?!(港|澳|台|日|韩|新|美|英|法|西班牙|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 德国自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)germany|de|deu|berlin|柏林|德国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 德国故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)germany|de|deu|berlin|柏林|德国))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|西班牙|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🇪🇸 西班牙节点
+    <<: *region-select
+    filter: "(?=.*((?i)spain|es|esp|madrid|马德里|西班牙))^((?!(港|澳|台|日|韩|新|美|英|法|德|泰|越|马|SG|SGP|CN|CHN|HK|HKG|TW|TPE|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID|VN|VNM)).)*$"
+
+  - name: ♻️ 西班牙自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)spain|es|esp|madrid|马德里|西班牙))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: 🔯 西班牙故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)spain|es|esp|madrid|马德里|西班牙))^((?!(港|澳|台|日|韩|新|[*x](?:[2-9]|10)|美|英|法|德|泰|越|马|SG|SGP|CN|CHN|TW|TPE|HK|HKG|JP|JPN|KR|KOR|US|USA|CA|CAN|MX|MEX|NA|PH|ID)).)*$"
+
+  - name: ✨ x0.1节点
+    <<: *region-select
+    filter: "(?=.*((?i)0.1|0.3|0.2))^((?!(中)).)*$"
+
+  - name: ♻️ x0.1自动
+    <<: *region-url-test
+    filter: "(?=.*((?i)0.1|0.3|0.2))^((?!(中)).)*$"
+
+  - name: 🔯 x0.1故转
+    <<: *region-fallback
+    filter: "(?=.*((?i)0.1|0.3|0.2))^((?!(中)).)*$"
+
+  - name: ♻️ x0.1负载均衡
+    type: load-balance
+    include-all: true
+    strategy: round-robin
+    interval: 300
+    filter: "(?=.*((?i)0.1|0.3|0.2))^((?!(中)).)*$"
+
+  - name: 🔯 全球故转
+    type: fallback
+    include-all: true
+    interval: 60
+    timeout: 300
+    filter: "(?i)^((?!(直连|俄罗斯|cn|中国|徐州|China|北京|上海|广州|深圳|杭州|南京|成都|重庆|武汉|西安|长沙|苏州|无锡|沈阳|郑州|济南|青岛|合肥|福州|厦门|宁波|大连|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|宁夏|新疆|西藏|x5.)).)*$"
+
+# ========== 规则匹配（rules） ==========
+# 按顺序分流，特殊应用优先，国内/代理/兜底
+rules:
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,immortalwrt.lan,DIRECT
+    # ================== ShowIP  ==================
+  - rule-set, FakeLocation-BiliBili, 🎬 哔哩哔哩
+  - rule-set, FakeLocation-DouYin, 🎶 抖音
+  - rule-set, FakeLocation-KuaiShou, 📸 快手
+  - rule-set, FakeLocation-XiaoHongShu, 📕 小红书
+  - rule-set, FakeLocation-XiGua, 🎶 抖音
+  - rule-set, FakeLocation-WeiBo, 📕 小红书
+  - rule-set, FakeLocation-ZhiHu, 🇨 贴吧知乎
+  - rule-set, FakeLocation-TieBa, 🇨 贴吧知乎
+ # - rule-set, FakeLocation-DouBan, 🇨🇳 ShowIP
+ # - rule-set, FakeLocation-XianYu, 🇨🇳 ShowIP 
+    # TIM/QQ规则
+  - DOMAIN-SUFFIX,tim.qq.com, 直连
+  - DOMAIN-SUFFIX,office.qq.com, 直连
+  - IP-CIDR,183.3.226.0/24, 直连
+  #LCSign 本地
+  - DOMAIN-SUFFIX,lcsignx.com,DIRECT
+  # openwrt
+  - DOMAIN-SUFFIX,alpinelinux.org,DIRECT
+  - DOMAIN-SUFFIX,openwrt.org,DIRECT
+ # 移动路由器后门REJECT
+  - DOMAIN-SUFFIX,komect.com,REJECT 
+  - DOMAIN-SUFFIX,aifast.com,REJECT
+  - DOMAIN-SUFFIX,jtwlgl.js.chinamobile.com,REJECT
+  - DOMAIN-SUFFIX,dev-c.fastclouds.com.cn,REJECT
+  - IP-CIDR,36.138.200.0/24,REJECT
+  # rustdesk直连
+  - DOMAIN-SUFFIX,rustdesk.com,DIRECT
+  - DOMAIN-KEYWORD,rustdesk,DIRECT
+  # PT下载
+  - RULE-SET,PrivateTracker,🧲 BT/PT下载
+  # app store下载服务器
+  - DOMAIN-SUFFIX,iosapps.itunes.apple.com,DIRECT
+  # nvidia下载服务器
+  - AND,((DOMAIN-KEYWORD,download),(DOMAIN-KEYWORD,nvidia)),DIRECT
+ # 超自然行动组
+  - DOMAIN-SUFFIX,login.preternatural.cn,🌟 超自然
+  - DOMAIN-SUFFIX,report.preternatural.cn,🌟 超自然
+  - IP-CIDR,111.170.174.53/32,🌟 超自然 #sy，ys，uk
+  - IP-CIDR,112.48.241.50/32,🌟 超自然
+  - IP-CIDR,36.152.44.132/32,🌟 超自然
+ # 迷你世界
+  - AND,((DOMAIN-KEYWORD,logic),(DOMAIN-KEYWORD,mini1)),🍚 米米IP
+# - IP-CIDR,124.71.120.0/24,🍚 米米IP
+# - IP-CIDR,124.71.71.0/24,🍚 米米IP
+ # Mini World
+  - DOMAIN-SUFFIX,acchm-jpz.miniworldgame.com,🌟 超自然 #官方用于海外玩家游戏成就系统（Achievement）以及特定联机数据同步的后端服务接口域名
+  - DOMAIN-SUFFIX,engine.miniworldgame.com,DIRECT #用于游戏引擎底层服务、图形/核心配置数据分发以及创作者开发工具通信的专有后端子域名
+  - AND,((DOMAIN-KEYWORD,ak-hwmap),(DOMAIN-KEYWORD,miniworldgame)),DIRECT
+  - AND,((DOMAIN-KEYWORD,openroom),(DOMAIN-KEYWORD,miniworldgame)),🌟 超自然
+  - AND,((DOMAIN-KEYWORD,shequ),(DOMAIN-KEYWORD,miniworldgame)),🌟 超自然 #玩家社区/论坛系统接口域名
+  - AND,((DOMAIN-KEYWORD,cdn),(DOMAIN-KEYWORD,miniworldgame)),DIRECT
+  - AND,((DOMAIN-KEYWORD,acchm),(DOMAIN-KEYWORD,miniworldgame)),🌟 超自然 #成就系统
+  - AND,((DOMAIN-KEYWORD,mwu),(DOMAIN-KEYWORD,miniworldgame)),🌟 超自然 #游戏内地图脚本、开发者 API 及云服数据存储通信的官方核心后端接口域名
+#  - AND,((DOMAIN-KEYWORD,cs-resshop),(DOMAIN-KEYWORD,miniworldgame)),DIRECT #官方用于海外商店资源（皮肤、材质包、UI界面等）下载与加载的 CDN 内容分发服务器
+#  - AND,((DOMAIN-KEYWORD,cs-gsmgr),(DOMAIN-KEYWORD,miniworldgame)),🌟 超自然 #登录游戏时，进行账号鉴权、联机房间列表刷新或云端存档读写。
+#  - AND,((DOMAIN-KEYWORD,cs-rentser),(DOMAIN-KEYWORD,miniworldgame)),DIRECT #官方用于海外玩家联机房间租用服务器、云服务器托管或专用服务器（Dedicated Server）数据通信的后端 API 接口域名
+  - AND,((DOMAIN-KEYWORD,prod),(DOMAIN-KEYWORD,cloud-maps),(DOMAIN-KEYWORD,miniworldgame)),DIRECT #下载与内容校验的核心后端服务器域名
+  - AND,((DOMAIN-KEYWORD,engine),(DOMAIN-KEYWORD,miniworldgame)),DIRECT  #游戏引擎底层服务、图形/核心配置数据分发以及创作者开发工具通信的专有后端子域名
+  - AND,((DOMAIN-KEYWORD,cs),(DOMAIN-KEYWORD,miniworldgame)),DIRECT
+  - IP-CIDR,188.239.36.0/24,DIRECT #云服务器
+  - IP-CIDR,188.239.63.0/24,DIRECT
+
+  - IP-CIDR,36.255.222.0/24,DIRECT 
+  - IP-CIDR,36.255.223.0/24,DIRECT
+  - IP-CIDR,36.255.220.0/24,DIRECT
+
+  - IP-CIDR,43.174.218.0/24,DIRECT 
+  - IP-CIDR,183.87.99.0/24,DIRECT
+  - IP-CIDR,8.210.194.0/24,DIRECT
+  - IP-CIDR,8.218.135.0/24,DIRECT
+# Talkie-AI
+  - DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI
+  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI
+  - DOMAIN-SUFFIX,openai.com,🤖 AI
+  - DOMAIN-SUFFIX,talkie-ai.com,🤖 AI
+  - DOMAIN-SUFFIX,connection.talkie-ai.com,🤖 AI
+  - DOMAIN-SUFFIX,api.talkie-ai.com,🤖 AI
+  - DOMAIN-SUFFIX,agora.io,🤖 AI
+  - DOMAIN-SUFFIX,bigdata.talkiex.com,🤖 AI
+  # 特殊应用优先
+  - RULE-SET,icloud_domain,☁️ iCloud
+  - RULE-SET,apns,🍎 Apple Push
+  - RULE-SET,apple_domain,🍎 Apple
+  - RULE-SET,apple01_domain,🍎 Apple
+  - RULE-SET,ai_domain,🤖 AI
+  - RULE-SET,aimax_domain,🤖 AI
+  - RULE-SET,youtube_domain,📹 YouTube
+  #Meta
+  - RULE-SET,facebook_domain,🌁 Meta
+  - RULE-SET,instagram_domain,🌁 Meta
+  - RULE-SET,whatsapp_domain,🌁 Meta
+  - RULE-SET,threads_domain,🌁 Meta
+  # X
+  - RULE-SET,twitter_domain,🐦 X
+  # 其他
+  - RULE-SET,google_domain,🍀 Google
+  - RULE-SET,github_domain, 🌐 GitHub
+  - RULE-SET,spotify_domain,🎵 Spotify
+  - RULE-SET,paypal_domain,💶 PayPal
+  - RULE-SET,telegram_domain,📲 Telegram
+  - RULE-SET,onedrive_domain,🐬 OneDrive
+  - RULE-SET,microsoft_domain,🪟 Microsoft
+  - RULE-SET,tiktok_domain,🎵 TikTok
+  - RULE-SET,netflix_domain,🎥 NETFLIX
+  - RULE-SET,Gamedownload_domain,🎮 游戏下载
+  - RULE-SET,Gameplatform_domain,🎮 游戏平台
+  - RULE-SET,speedtest_domain,✈️ Speedtest
+  - RULE-SET,biliintl_domain,🎬 哔哩哔哩东南亚
+ # - RULE-SET,xiaohongshu_domain,📕 小红书
+ # - RULE-SET,bilibili_domain,🎬 哔哩哔哩
+ # - RULE-SET,douyin_domain,🎶 抖音
+ # - RULE-SET,kuaishou_domain,📸 快手
+  #去广告
+  - RULE-SET,AD,🧹 去广告
+  - RULE-SET,EasyList,🧹 去广告
+  - RULE-SET,EasyListChina,🧹 去广告
+  - RULE-SET,EasyPrivacy,🧹 去广告
+  - RULE-SET,ProgramAD,🧹 去广告
+  # 国内分流
+  - RULE-SET,private_domain,DIRECT 
+  - RULE-SET,chinamax_domain,🎯 直连
+  - RULE-SET,cn_domain,🎯 直连
+  - RULE-SET,cn_ip,🎯 直连,no-resolve
+  # 代理分流
+  - RULE-SET,gfw_domain,🚀 默认代理
+  - RULE-SET,geolocation-!cn,🚀 默认代理
+  - RULE-SET,global_domain,🚀 默认代理
+  # IP分流
+  - RULE-SET,google_ip,🍀 Google,no-resolve
+  - RULE-SET,netflix_ip,🎥 NETFLIX,no-resolve
+  - RULE-SET,telegram_ip,📲 Telegram,no-resolve
+  - RULE-SET,twitter_ip,🐦 X,no-resolve
+  - RULE-SET,apple_ip,🍎 Apple,no-resolve
+
+  # 兜底
+  - MATCH,🐟 漏网之鱼
+
+# ========== 规则集锚点（rule-anchor） ==========
+# 方便 rule-providers 复用配置
+rule-anchor:
+  ip: &ip {type: http, interval: 86400, behavior: ipcidr, format: mrs}
+  domain: &domain {type: http, interval: 86400, behavior: domain, format: mrs}
+  class: &class {type: http, interval: 86400, behavior: classical, format: text}
+
+# ========== 规则集订阅（rule-providers） ==========
+# 各类规则集订阅
+rule-providers: 
+  # 中国大陆地区域名规则集
+  chinamax_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/ChinaMax.mrs"}
+  cn_ip: { <<: *ip, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
+  cn_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"}
+  #局域网
+  private_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"}
+  # 国际规则集
+  gfw_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/gfw.mrs"}
+  geolocation-!cn: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"}
+  global_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Global.mrs"}
+  # AI
+  ai_domain: {  <<: *domain, url: "https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo/geosite/category-ai-!cn.mrs" }
+  aimax_domain: {  <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/AI_Rules.mrs" }
+  #google
+  google_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"}
+  google_ip: { <<: *ip, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/google.mrs"}
+  #github
+  github_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.mrs"}
+  # Telegram
+  telegram_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs"}
+  telegram_ip: { <<: *ip, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
+  # Meta
+  facebook_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/facebook.mrs"} 
+  threads_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Threads.mrs"} 
+  instagram_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Instagram.mrs"}
+  whatsapp_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Whatsapp.mrs"}
+  # X
+  twitter_domain: { <<: *domain, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Twitter.mrs"}
+  twitter_ip: { <<: *ip, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Twitter_IP.mrs"}
+  # Paypal
+  paypal_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/paypal.mrs"}
+  # microsoft
+  onedrive_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/onedrive.mrs"}
+  microsoft_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs"}
+  # 游戏
+  Gameplatform_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-games-!cn.mrs"}
+  Gamedownload_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-game-platforms-download.mrs"}
+  # 测速
+  speedtest_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/ookla-speedtest.mrs"}
+  # 媒体
+  spotify_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/spotify.mrs"} 
+  netflix_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.mrs"}  
+  tiktok_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/tiktok.mrs"}  
+  youtube_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs"}  
+  biliintl_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/biliintl.mrs"}
+  xiaohongshu_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/xiaohongshu.mrs"}
+  douyin_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/douyin.mrs"}
+  kuaishou_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/kuaishou.mrs"}
+  netflix_ip: { <<: *ip, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/netflix.mrs"}
+
+
+  # Apple规则集
+  apple01_domain: { <<: *class, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Apple.mrs"}
+  apple_ip: { <<: *ip, url: "https://raw.githubusercontent.com/Keviin560/Shunt_Rules/main/rule/Mihomo/Apple_IP.mrs"}
+  apns: { <<: *class, url: "https://raw.githubusercontent.com/ttyyss2233/Tool/main/shadowrocket/rules/apns.list"}
+  apple_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-cn.mrs"}
+  icloud_domain: { <<: *domain, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/icloud.mrs"}
+
+  # BT/PT下载
+  PrivateTracker: { <<: *class, url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PrivateTracker/PrivateTracker.yaml"}
+  # ================== ShowIP 改属地 - No-Resolve 版 ==================
+
+  FakeLocation-BiliBili:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationBiliBili.yaml"
+    path: ./ruleset/FakeLocationBiliBili.yaml
+
+  FakeLocation-DouYin:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationDouYin.yaml"
+    path: ./ruleset/FakeLocationDouYin.yaml
+
+  FakeLocation-KuaiShou:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationKuaiShou.yaml"
+    path: ./ruleset/FakeLocationKuaiShou.yaml
+
+  FakeLocation-XiaoHongShu:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationXiaoHongShu.yaml"
+    path: ./ruleset/FakeLocationXiaoHongShu.yaml
+
+  FakeLocation-XiGua:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationXiGua.yaml"
+    path: ./ruleset/FakeLocationXiGua.yaml
+
+  FakeLocation-WeiBo:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationWeiBo.yaml"
+    path: ./ruleset/FakeLocationWeiBo.yaml
+
+  FakeLocation-ZhiHu:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationZhiHu.yaml"
+    path: ./ruleset/FakeLocationZhiHu.yaml
+
+  FakeLocation-TieBa:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationTieBa.yaml"
+    path: ./ruleset/FakeLocationTieBa.yaml
+
+  FakeLocation-DouBan:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationDouBan.yaml"
+    path: ./ruleset/FakeLocationDouBan.yaml
+
+  FakeLocation-XianYu:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: 🚀 默认代理
+    url: "https://cdn.jsdelivr.net/gh/Accademia/Additional_Rule_For_Clash@latest/FakeLocation/FakeLocationXianYu.yaml"
+    path: ./ruleset/FakeLocationXianYu.yaml
+
+#去广告
+
+  AD:
+    type: http
+    behavior: domain
+    url: "https://raw.githubusercontent.com/earoftoast/clash-rules/main/AD.yaml"
+    path: ./rules/AD.yaml
+    interval: 86400
+    
+  EasyList:
+    type: http
+    behavior: domain
+    url: "https://raw.githubusercontent.com/earoftoast/clash-rules/main/EasyList.yaml"
+    path: ./rules/EasyList.yaml
+    interval: 86400
+    
+  EasyListChina:
+    type: http
+    behavior: domain
+    url: "https://raw.githubusercontent.com/earoftoast/clash-rules/main/EasyListChina.yaml"
+    path: ./rules/EasyListChina.yaml
+    interval: 86400
+
+  EasyPrivacy:
+    type: http
+    behavior: domain
+    url: "https://raw.githubusercontent.com/earoftoast/clash-rules/main/EasyPrivacy.yaml"
+    path: ./rules/EasyPrivacy.yaml
+    interval: 86400
+
+  ProgramAD:
+    type: http
+    behavior: domain
+    url: "https://raw.githubusercontent.com/earoftoast/clash-rules/main/ProgramAD.yaml"
+    path: ./rules/ProgramAD.yaml
+    interval: 86400
