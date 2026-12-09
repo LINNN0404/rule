@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "type": "logical",
+      "mode": "and",
+      "rules": [
+        {
+          "domain_keyword": [
+            "logic"
+          ]
+        },
+        {
+          "domain_keyword": [
+            "mini1"
+          ]
+        }
+      ]
+    }
+  ]
+}
