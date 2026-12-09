@@ -1,1 +1,18 @@
-AND,((DOMAIN-KEYWORD,logic),(DOMAIN-KEYWORD,mini1))
+{
+  "type": "logical",
+  "mode": "and",
+  "rules": [
+    {
+      "domain_keyword": [
+        "logic"
+      ]
+    },
+    {
+      "domain_keyword": [
+        "mini1"
+      ]
+    }
+  ],
+  "action": "route",
+  "outbound": "your_outbound_tag"
+}
